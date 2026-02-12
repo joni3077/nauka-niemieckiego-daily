@@ -1,0 +1,86 @@
+{
+  "colors": {
+    "bg": {
+      "base": "#0f1624",
+      "elevated": "#141b2d"
+    },
+    "surface": {
+      "panel": "#1b2336",
+      "card": "#212b42",
+      "hover": "#283350"
+    },
+    "text": {
+      "primary": "#f5f7ff",
+      "secondary": "#c4ccdf",
+      "muted": "#9aa6c8",
+      "disabled": "#5e6a88"
+    },
+    "accent": {
+      "primary": "#7f5dff",
+      "primaryHover": "#9478ff",
+      "primaryMuted": "rgba(127, 93, 255, 0.15)"
+    },
+    "semantic": {
+      "cyan": "#3fe0e0",
+      "green": "#26d7b5",
+      "yellow": "#ffc857",
+      "red": "#ff5c5c",
+      "blue": "#4da6ff"
+    },
+    "border": {
+      "default": "rgba(255, 255, 255, 0.06)",
+      "active": "rgba(127, 93, 255, 0.4)"
+    }
+  },
+  "typography": {
+    "fontFamily": "\"Segoe UI\", \"Inter\", system-ui, -apple-system, sans-serif",
+    "sizes": {
+      "xs": "0.75rem",
+      "sm": "0.85rem",
+      "base": "1rem",
+      "md": "1.1rem",
+      "lg": "1.3rem",
+      "xl": "1.6rem",
+      "xxl": "1.9rem",
+      "hero": "2.2rem"
+    },
+    "weights": {
+      "normal": 400,
+      "semibold": 600,
+      "bold": 700
+    }
+  },
+  "spacing": {
+    "xxs": "4px",
+    "xs": "8px",
+    "sm": "12px",
+    "md": "16px",
+    "lg": "24px",
+    "xl": "32px",
+    "xxl": "48px",
+    "xxxl": "64px"
+  },
+  "radius": {
+    "sm": "10px",
+    "md": "14px",
+    "lg": "18px",
+    "xl": "24px",
+    "pill": "999px"
+  },
+  "shadows": {
+    "base": "0 2px 12px rgba(0, 0, 0, 0.25)",
+    "primary": "0 4px 24px rgba(127, 93, 255, 0.2)",
+    "insetGlow": "inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+    "glow": "0 0 20px rgba(127, 93, 255, 0.3)"
+  },
+  "motion": {
+    "fast": "0.15s ease",
+    "base": "0.2s ease",
+    "slow": "0.35s ease"
+  },
+  "layout": {
+    "maxWidth": "1200px",
+    "columns": 12,
+    "gap": "20px"
+  }
+}

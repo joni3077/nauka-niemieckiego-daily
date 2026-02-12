@@ -1,0 +1,382 @@
+{
+  "name": "Nauka Niemieckiego - Daily",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.DATABASE_API_URL }}/api/user-settings",
+        "options": {}
+      },
+      "id": "get-user-settings",
+      "name": "Get User Settings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.DATABASE_API_URL }}/api/select-word?level={{ $json.current_level }}",
+        "options": {}
+      },
+      "id": "select-word",
+      "name": "Select Word",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-word-exists",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-word-exists",
+      "name": "Check Word Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "= Jesteś nauczycielem niemieckiego. Dla słowa \"{{ $('Select Word').item.json.word }}\" ({{ $('Select Word').item.json.translation }}, poziom {{ $('Select Word').item.json.level }}) wygeneruj JSON:\n\n{\n  \"examples\": [\n    {\"de\": \"zdanie po niemiecku\", \"pl\": \"tłumaczenie\"},\n    {\"de\": \"zdanie po niemiecku\", \"pl\": \"tłumaczenie\"},\n    {\"de\": \"zdanie po niemiecku\", \"pl\": \"tłumaczenie\"}\n  ],\n  \"declensions\": {\n    \"Nominativ\": \"forma\",\n    \"Akkusativ\": \"forma\",\n    \"Dativ\": \"forma\",\n    \"Genitiv\": \"forma\"\n  },\n  \"explanation\": \"Wyjaśnienie użycia słowa po polsku, 2-3 zdania. Podaj kontekst, typowe połączenia i ewentualne pułapki.\"\n}\n\nOdpowiedz TYLKO poprawnym JSON, bez markdown."
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 1000
+        }
+      },
+      "id": "generate-content",
+      "name": "Generate Content (OpenAI)",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.8,
+      "position": [880, -100],
+      "credentials": {
+        "openAiApi": {
+          "id": "OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse OpenAI response\nconst aiResponse = $('Generate Content (OpenAI)').item.json.message?.content || $('Generate Content (OpenAI)').item.json.text || '{}';\nlet parsed;\n\ntry {\n  // Clean markdown if present\n  let clean = aiResponse.trim();\n  if (clean.startsWith('```')) {\n    clean = clean.replace(/^```[a-z]*\\n?/, '').replace(/\\n?```$/, '');\n  }\n  parsed = JSON.parse(clean);\n} catch(e) {\n  parsed = {\n    examples: [],\n    declensions: {},\n    explanation: 'Błąd parsowania odpowiedzi AI'\n  };\n}\n\nconst word = $('Select Word').item.json;\nconst settings = $('Get User Settings').item.json;\nconst today = new Date().toISOString().split('T')[0];\n\nconst appUrl = ($env.APP_PUBLIC_URL || 'http://localhost') + '/?word_id=' + word.id + '&date=' + today;\nconst webhookUrl = appUrl;\n\nreturn {\n  json: {\n    word_id: word.id,\n    word: word.word,\n    translation: word.translation,\n    level: word.level,\n    category: word.category,\n    examples: parsed.examples || [],\n    declensions: parsed.declensions || {},\n    explanation: parsed.explanation || '',\n    sent_date: today,\n    app_url: appUrl,\n    webhook_url: webhookUrl,\n    user_email: settings.user_email,\n    current_level: settings.current_level,\n    words_sent_count: settings.words_sent_count,\n    b1_words_count: settings.b1_words_count,\n    b2_words_count: settings.b2_words_count,\n    c1_words_count: settings.c1_words_count\n  }\n};"
+      },
+      "id": "prepare-payload",
+      "name": "Prepare Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, -100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DATABASE_API_URL }}/api/save-word-details",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "word_id",
+              "value": "={{ $json.word_id }}"
+            },
+            {
+              "name": "examples_json",
+              "value": "={{ JSON.stringify($json.examples) }}"
+            },
+            {
+              "name": "declensions_json",
+              "value": "={{ JSON.stringify($json.declensions) }}"
+            },
+            {
+              "name": "explanation",
+              "value": "={{ $json.explanation }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "save-word-details",
+      "name": "Save Word Details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, -200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DATABASE_API_URL }}/api/save-history",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "word_id",
+              "value": "={{ $('Prepare Payload').item.json.word_id }}"
+            },
+            {
+              "name": "sent_date",
+              "value": "={{ $('Prepare Payload').item.json.sent_date }}"
+            },
+            {
+              "name": "level",
+              "value": "={{ $('Prepare Payload').item.json.level }}"
+            },
+            {
+              "name": "webhook_url",
+              "value": "={{ $('Prepare Payload').item.json.webhook_url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "save-history",
+      "name": "Save to History",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build email HTML\nconst data = $('Prepare Payload').item.json;\n\nconst examplesHtml = data.examples.map((ex, i) => {\n  const de = ex.de || ex.german || ex.sentence || '';\n  const pl = ex.pl || ex.polish || ex.translation || '';\n  return `<li style=\"margin-bottom:8px;\"><strong style=\"color:#3fe0e0;\">${de}</strong><br><em style=\"color:#9aa6c8;\">${pl}</em></li>`;\n}).join('');\n\nconst declHtml = Object.entries(data.declensions).map(([k, v]) => {\n  return `<tr><td style=\"padding:4px 12px;color:#3fe0e0;font-weight:600;\">${k}</td><td style=\"padding:4px 12px;color:#f5f7ff;\">${v}</td></tr>`;\n}).join('');\n\nconst html = `\n<div style=\"max-width:600px;margin:0 auto;background:#1b2336;border-radius:14px;padding:32px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f7ff;\">\n  <h1 style=\"text-align:center;margin-bottom:8px;\">🇩🇪 Słówko dnia</h1>\n  <p style=\"text-align:center;color:#9aa6c8;margin-bottom:24px;\">${data.sent_date}</p>\n  \n  <div style=\"text-align:center;margin-bottom:24px;\">\n    <span style=\"font-size:32px;color:#3fe0e0;font-weight:700;\">${data.word}</span>\n    <br>\n    <span style=\"font-size:22px;color:#f5f7ff;\">${data.translation}</span>\n    <br>\n    <span style=\"display:inline-block;margin-top:8px;padding:4px 12px;background:rgba(127,93,255,0.15);color:#7f5dff;border-radius:999px;font-size:12px;font-weight:700;\">${data.level}</span>\n  </div>\n  \n  ${data.explanation ? '<div style=\"background:#212b42;border-radius:10px;padding:16px;margin-bottom:24px;\"><p style=\"color:#c4ccdf;font-size:14px;line-height:1.6;\">' + data.explanation + '</p></div>' : ''}\n  \n  ${examplesHtml ? '<h3 style=\"color:#9aa6c8;font-size:14px;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;\">Przykłady użycia</h3><ul style=\"list-style:none;padding:0;margin-bottom:24px;\">' + examplesHtml + '</ul>' : ''}\n  \n  ${declHtml ? '<h3 style=\"color:#9aa6c8;font-size:14px;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;\">Odmiany</h3><table style=\"width:100%;margin-bottom:24px;\">' + declHtml + '</table>' : ''}\n  \n  <div style=\"text-align:center;margin-top:24px;\">\n    <a href=\"${data.app_url}\" style=\"display:inline-block;padding:12px 32px;background:#7f5dff;color:#fff;border-radius:10px;text-decoration:none;font-weight:600;\">Zobacz w aplikacji →</a>\n  </div>\n  \n  <p style=\"text-align:center;color:#5e6a88;font-size:11px;margin-top:24px;\">Nauka Niemieckiego — Daily | Powered by n8n + OpenAI</p>\n</div>\n`;\n\nreturn {\n  json: {\n    subject: '🇩🇪 Twoje słówko dnia: ' + data.word,\n    html: html,\n    to: data.user_email,\n    app_url: data.app_url\n  }\n};"
+      },
+      "id": "prepare-email",
+      "name": "Prepare Email HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1540, -100]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM || 'nauka@naukaniemca.toadres.pl' }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "send-email",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1760, -100],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calculate new stats and level progression\nconst data = $('Prepare Payload').item.json;\n\nlet newCount = data.words_sent_count + 1;\nlet b1 = data.b1_words_count;\nlet b2 = data.b2_words_count;\nlet c1 = data.c1_words_count;\nlet newLevel = data.current_level;\n\n// Increment level-specific counter\nif (data.level === 'B1') b1++;\nelse if (data.level === 'B2') b2++;\nelse if (data.level === 'C1') c1++;\n\n// Level progression: B1→B2 after 50, B2→C1 after 50\nconst THRESHOLD = 50;\nif (data.current_level === 'B1' && b1 >= THRESHOLD) {\n  newLevel = 'B2';\n} else if (data.current_level === 'B2' && b2 >= THRESHOLD) {\n  newLevel = 'C1';\n}\n\nreturn {\n  json: {\n    email: data.user_email,\n    words_sent_count: newCount,\n    b1_words_count: b1,\n    b2_words_count: b2,\n    c1_words_count: c1,\n    new_level: newLevel\n  }\n};"
+      },
+      "id": "calculate-stats",
+      "name": "Calculate Stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1980, -100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DATABASE_API_URL }}/api/update-stats",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "words_sent_count",
+              "value": "={{ $json.words_sent_count }}"
+            },
+            {
+              "name": "b1_words_count",
+              "value": "={{ $json.b1_words_count }}"
+            },
+            {
+              "name": "b2_words_count",
+              "value": "={{ $json.b2_words_count }}"
+            },
+            {
+              "name": "c1_words_count",
+              "value": "={{ $json.c1_words_count }}"
+            },
+            {
+              "name": "new_level",
+              "value": "={{ $json.new_level }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "update-stats",
+      "name": "Update User Stats",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, -100]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get User Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User Settings": {
+      "main": [
+        [
+          {
+            "node": "Select Word",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Word": {
+      "main": [
+        [
+          {
+            "node": "Check Word Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Word Exists": {
+      "main": [
+        [
+          {
+            "node": "Generate Content (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Content (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Payload": {
+      "main": [
+        [
+          {
+            "node": "Save Word Details",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save to History",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Email HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email HTML": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "Calculate Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Stats": {
+      "main": [
+        [
+          {
+            "node": "Update User Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Warsaw"
+  },
+  "tags": [
+    { "name": "nauka-niemieckiego" },
+    { "name": "daily" }
+  ]
+}

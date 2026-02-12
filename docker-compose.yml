@@ -1,0 +1,86 @@
+# ============================================
+# DOCKER COMPOSE — Nauka Niemieckiego Daily
+# Services: nginx, database-api, n8n
+# ============================================
+
+version: '3.8'
+
+services:
+  # ---- Nginx (Reverse Proxy + Frontend) ----
+  nginx:
+    image: nginx:alpine
+    container_name: nn-nginx
+    restart: unless-stopped
+    ports:
+      - "${PUBLIC_PORT:-80}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./apps/nauka-niemieckiego:/usr/share/nginx/html:ro
+    depends_on:
+      - database-api
+    networks:
+      - nn-network
+
+  # ---- Database API (Node.js + SQLite) ----
+  database-api:
+    build:
+      context: ./database-api
+      dockerfile: Dockerfile
+    container_name: nn-database-api
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - DB_PATH=/data/database/nauka-niemieckiego.db
+      - SCHEMA_PATH=/data/database/schema.sql
+      - SEED_PATH=/data/database/seed-data.sql
+      - USER_PATH=/data/database/setup-user.sql
+    volumes:
+      - ./database:/data/database
+      - nn-db-data:/data/database-persist
+    networks:
+      - nn-network
+    # Not exposed to host — only through nginx /api/
+
+  # ---- n8n (Workflow Engine) ----
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: nn-n8n
+    restart: unless-stopped
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      # Core
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678}
+      - N8N_EDITOR_BASE_URL=${N8N_EDITOR_BASE_URL:-http://localhost:5678}
+      # Timezone
+      - GENERIC_TIMEZONE=Europe/Warsaw
+      - TZ=Europe/Warsaw
+      # Execution
+      - EXECUTIONS_DATA_SAVE_ON_ERROR=all
+      - EXECUTIONS_DATA_SAVE_ON_SUCCESS=all
+      - EXECUTIONS_DATA_SAVE_ON_PROGRESS=true
+      - EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS=true
+      # Custom env vars for workflow
+      - DATABASE_API_URL=http://database-api:3000
+      - APP_PUBLIC_URL=${APP_PUBLIC_URL:-http://localhost}
+      - SMTP_FROM=${SMTP_FROM:-nauka@naukaniemca.toadres.pl}
+    volumes:
+      - nn-n8n-data:/home/node/.n8n
+    depends_on:
+      - database-api
+    networks:
+      - nn-network
+
+volumes:
+  nn-n8n-data:
+    name: nn-n8n-data
+  nn-db-data:
+    name: nn-db-data
+
+networks:
+  nn-network:
+    driver: bridge
+    name: nn-network

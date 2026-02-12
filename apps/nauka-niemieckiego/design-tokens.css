@@ -1,0 +1,96 @@
+/* ============================================
+   DESIGN TOKENS — Nauka Niemieckiego Daily
+   ============================================ */
+
+:root {
+  /* ---- Colors: Backgrounds ---- */
+  --dt-bg-base: #0f1624;
+  --dt-bg-elevated: #141b2d;
+  --dt-surface-panel: #1b2336;
+  --dt-surface-card: #212b42;
+  --dt-surface-hover: #283350;
+
+  /* ---- Colors: Text ---- */
+  --dt-text-primary: #f5f7ff;
+  --dt-text-secondary: #c4ccdf;
+  --dt-text-muted: #9aa6c8;
+  --dt-text-disabled: #5e6a88;
+
+  /* ---- Colors: Accent ---- */
+  --dt-accent-primary: #7f5dff;
+  --dt-accent-primary-hover: #9478ff;
+  --dt-accent-primary-muted: rgba(127, 93, 255, 0.15);
+
+  /* ---- Colors: Semantic ---- */
+  --dt-semantic-cyan: #3fe0e0;
+  --dt-semantic-green: #26d7b5;
+  --dt-semantic-yellow: #ffc857;
+  --dt-semantic-red: #ff5c5c;
+  --dt-semantic-blue: #4da6ff;
+
+  /* ---- Colors: Border ---- */
+  --dt-border-default: rgba(255, 255, 255, 0.06);
+  --dt-border-active: rgba(127, 93, 255, 0.4);
+
+  /* ---- Typography: Font Family ---- */
+  --dt-font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+
+  /* ---- Typography: Font Sizes ---- */
+  --dt-font-xs: 0.75rem;    /* 12px */
+  --dt-font-sm: 0.85rem;    /* ~13.6px */
+  --dt-font-base: 1rem;     /* 16px */
+  --dt-font-md: 1.1rem;     /* ~17.6px */
+  --dt-font-lg: 1.3rem;     /* ~20.8px */
+  --dt-font-xl: 1.6rem;     /* ~25.6px */
+  --dt-font-xxl: 1.9rem;    /* ~30.4px */
+  --dt-font-hero: 2.2rem;   /* ~35.2px */
+
+  /* ---- Typography: Font Weights ---- */
+  --dt-weight-normal: 400;
+  --dt-weight-semibold: 600;
+  --dt-weight-bold: 700;
+
+  /* ---- Spacing ---- */
+  --dt-space-xxs: 4px;
+  --dt-space-xs: 8px;
+  --dt-space-sm: 12px;
+  --dt-space-md: 16px;
+  --dt-space-lg: 24px;
+  --dt-space-xl: 32px;
+  --dt-space-xxl: 48px;
+  --dt-space-xxxl: 64px;
+
+  /* ---- Border Radius ---- */
+  --dt-radius-sm: 10px;
+  --dt-radius-md: 14px;
+  --dt-radius-lg: 18px;
+  --dt-radius-xl: 24px;
+  --dt-radius-pill: 999px;
+
+  /* ---- Shadows ---- */
+  --dt-shadow-base: 0 2px 12px rgba(0, 0, 0, 0.25);
+  --dt-shadow-primary: 0 4px 24px rgba(127, 93, 255, 0.2);
+  --dt-shadow-insetGlow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --dt-shadow-glow: 0 0 20px rgba(127, 93, 255, 0.3);
+
+  /* ---- Motion ---- */
+  --dt-transition-fast: 0.15s ease;
+  --dt-transition-base: 0.2s ease;
+  --dt-transition-slow: 0.35s ease;
+
+  /* ---- Layout ---- */
+  --dt-layout-max-width: 1200px;
+  --dt-layout-columns: 12;
+  --dt-layout-gap: 20px;
+
+  /* ---- Legacy Aliases (backward compat) ---- */
+  --bg: var(--dt-bg-base);
+  --panel: var(--dt-surface-panel);
+  --text: var(--dt-text-primary);
+  --muted: var(--dt-text-muted);
+  --accent: var(--dt-accent-primary);
+  --cyan: var(--dt-semantic-cyan);
+  --green: var(--dt-semantic-green);
+  --shadow: var(--dt-shadow-base);
+  --glow: var(--dt-shadow-glow);
+}

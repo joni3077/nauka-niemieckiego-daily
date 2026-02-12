@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nauka Niemieckiego — Daily</title>
+  <link rel="stylesheet" href="design-tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <meta name="description" content="Codzienne słówko niemieckie — nauka na poziomie B1+">
+  <meta name="theme-color" content="#0f1624">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇩🇪</text></svg>">
+</head>
+<body>
+  <!-- Loading overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">Ładowanie danych...</p>
+  </div>
+
+  <!-- Error banner -->
+  <div id="error-banner" class="error-banner hidden">
+    <span id="error-message"></span>
+    <button onclick="document.getElementById('error-banner').classList.add('hidden')" class="error-close">&times;</button>
+  </div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-content">
+      <div class="header-left">
+        <h1 class="app-title">🇩🇪 Nauka Niemieckiego</h1>
+        <span class="app-subtitle">Daily</span>
+      </div>
+      <div class="header-right">
+        <span id="header-date" class="header-date"></span>
+        <span id="header-level" class="header-level-badge"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid -->
+  <main class="main-grid">
+
+    <!-- Row 1 -->
+    <!-- Dzisiejsze słówko (span-7) -->
+    <section class="card span-7" id="card-word">
+      <div class="card-header">
+        <h2 class="card-title">Dzisiejsze słówko</h2>
+        <span id="word-level-badge" class="level-badge"></span>
+      </div>
+      <div class="card-body">
+        <div class="word-display">
+          <span id="word-german" class="word-german"></span>
+          <span class="word-arrow">→</span>
+          <span id="word-polish" class="word-polish"></span>
+        </div>
+        <p id="word-explanation-short" class="word-explanation-short"></p>
+        <div class="word-meta">
+          <span id="word-category" class="meta-tag"></span>
+          <span id="word-date" class="meta-date"></span>
+        </div>
+        <div class="word-actions">
+          <a id="word-detail-link" href="#" class="btn btn-primary">Szczegóły słówka</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Statystyki (span-5) -->
+    <section class="card span-5" id="card-stats">
+      <div class="card-header">
+        <h2 class="card-title">Statystyki</h2>
+      </div>
+      <div class="card-body">
+        <div class="stats-grid">
+          <div class="stat-item stat-main">
+            <span class="stat-value" id="stat-total-sent">0</span>
+            <span class="stat-label">Wysłanych słówek</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value stat-b1" id="stat-b1">0</span>
+            <span class="stat-label">B1</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value stat-b2" id="stat-b2">0</span>
+            <span class="stat-label">B2</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value stat-c1" id="stat-c1">0</span>
+            <span class="stat-label">C1</span>
+          </div>
+        </div>
+        <div class="progress-section">
+          <div class="progress-header">
+            <span class="progress-label">Postęp do następnego poziomu</span>
+            <span id="progress-percent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <p id="progress-info" class="progress-info"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 2 -->
+    <!-- Przykłady użycia (span-7) -->
+    <section class="card span-7" id="card-examples">
+      <div class="card-header">
+        <h2 class="card-title">Przykłady użycia</h2>
+      </div>
+      <div class="card-body">
+        <ul id="examples-list" class="examples-list">
+          <li class="examples-empty">Brak przykładów — wybierz słówko, aby zobaczyć</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Odmiany przez przypadki (span-5) -->
+    <section class="card span-5" id="card-declensions">
+      <div class="card-header">
+        <h2 class="card-title">Odmiany przez przypadki</h2>
+      </div>
+      <div class="card-body">
+        <table id="declensions-table" class="declensions-table">
+          <thead>
+            <tr>
+              <th>Przypadek</th>
+              <th>Forma</th>
+            </tr>
+          </thead>
+          <tbody id="declensions-body">
+            <tr><td colspan="2" class="empty-cell">Brak danych o odmianach</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Row 3 -->
+    <!-- Wyjaśnienie (span-7) -->
+    <section class="card span-7" id="card-explanation">
+      <div class="card-header">
+        <h2 class="card-title">Wyjaśnienie</h2>
+      </div>
+      <div class="card-body">
+        <div id="explanation-content" class="explanation-content">
+          <p class="empty-text">Wybierz słówko, aby zobaczyć wyjaśnienie</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Podgląd emaila (span-5) -->
+    <section class="card span-5" id="card-email">
+      <div class="card-header">
+        <h2 class="card-title">Podgląd emaila</h2>
+      </div>
+      <div class="card-body">
+        <div class="email-preview">
+          <div class="email-field">
+            <span class="email-label">Temat:</span>
+            <span id="email-subject" class="email-value">—</span>
+          </div>
+          <div class="email-field">
+            <span class="email-label">Treść:</span>
+            <span id="email-body" class="email-value email-body-text">—</span>
+          </div>
+          <div class="email-field">
+            <span class="email-label">Link:</span>
+            <a id="email-link" href="#" class="email-link-value" target="_blank">—</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 4 -->
+    <!-- Historia wysyłek (span-7) -->
+    <section class="card span-7" id="card-history">
+      <div class="card-header">
+        <h2 class="card-title">Historia wysyłek</h2>
+        <button id="history-load-more" class="btn btn-sm btn-ghost" onclick="loadMoreHistory()">Załaduj więcej</button>
+      </div>
+      <div class="card-body">
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Słówko</th>
+                <th>Tłumaczenie</th>
+                <th>Poziom</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <tr><td colspan="4" class="empty-cell">Brak historii</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flow dnia (span-5) -->
+    <section class="card span-5" id="card-flow">
+      <div class="card-header">
+        <h2 class="card-title">Flow dnia</h2>
+      </div>
+      <div class="card-body">
+        <div class="flow-steps">
+          <div class="flow-step">
+            <div class="flow-step-icon">⏰</div>
+            <div class="flow-step-content">
+              <strong>07:00 — Schedule Trigger</strong>
+              <p>Codzienne uruchomienie workflow</p>
+            </div>
+          </div>
+          <div class="flow-connector"></div>
+          <div class="flow-step">
+            <div class="flow-step-icon">👤</div>
+            <div class="flow-step-content">
+              <strong>Pobranie ustawień</strong>
+              <p>Email, poziom, statystyki</p>
+            </div>
+          </div>
+          <div class="flow-connector"></div>
+          <div class="flow-step">
+            <div class="flow-step-icon">🎲</div>
+            <div class="flow-step-content">
+              <strong>Losowanie słówka</strong>
+              <p>Z puli na aktualnym poziomie</p>
+            </div>
+          </div>
+          <div class="flow-connector"></div>
+          <div class="flow-step">
+            <div class="flow-step-icon">🤖</div>
+            <div class="flow-step-content">
+              <strong>OpenAI generuje treść</strong>
+              <p>Przykłady, odmiany, wyjaśnienie</p>
+            </div>
+          </div>
+          <div class="flow-connector"></div>
+          <div class="flow-step">
+            <div class="flow-step-icon">📧</div>
+            <div class="flow-step-content">
+              <strong>Wysyłka emaila</strong>
+              <p>SMTP z linkiem do aplikacji</p>
+            </div>
+          </div>
+          <div class="flow-connector"></div>
+          <div class="flow-step">
+            <div class="flow-step-icon">💾</div>
+            <div class="flow-step-content">
+              <strong>Zapis do bazy</strong>
+              <p>Historia + aktualizacja statystyk</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 5 -->
+    <!-- Ustawienia (span-12) -->
+    <section class="card span-12" id="card-settings">
+      <div class="card-header">
+        <h2 class="card-title">Ustawienia</h2>
+      </div>
+      <div class="card-body">
+        <div class="settings-grid">
+          <div class="setting-item">
+            <span class="setting-label">Email</span>
+            <span id="setting-email" class="setting-value">—</span>
+          </div>
+          <div class="setting-item">
+            <span class="setting-label">Godzina wysyłki</span>
+            <span id="setting-time" class="setting-value">—</span>
+          </div>
+          <div class="setting-item">
+            <span class="setting-label">Strefa czasowa</span>
+            <span id="setting-timezone" class="setting-value">—</span>
+          </div>
+          <div class="setting-item">
+            <span class="setting-label">Aktualny poziom</span>
+            <span id="setting-level" class="setting-value">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <p>Nauka Niemieckiego — Daily &middot; Powered by n8n + OpenAI</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
